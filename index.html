@@ -6,7 +6,7 @@
 <title>Control de Toners - Pabellón Niño Jesús</title>
 <style>
   body {
-    font-family: Arial, sans-serif; max-width: 950px; margin: 20px auto; padding: 10px;
+    font-family: Arial, sans-serif; max-width: 1050px; margin: 20px auto; padding: 10px;
     background: #f5f7fa;
     color: #333;
   }
@@ -73,6 +73,19 @@
     background-color: #8cc69a;
     cursor: not-allowed;
   }
+  .btn-limpiar {
+    margin-top: 8px;
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn-limpiar:hover {
+    background-color: #545b62;
+  }
   .stock-info {
     margin-top: 10px;
     font-style: italic;
@@ -97,7 +110,7 @@
     font-weight: 600;
   }
   .export-btn {
-    margin-top: 10px;
+    margin-top: 12px;
     background-color: #17a2b8;
     border: none;
     padding: 8px 16px;
@@ -155,6 +168,74 @@
     padding: 5px;
     font-size: 13px;
   }
+  .filtros-listado {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .fila-controles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+  }
+  .campo-control {
+    flex: 1 1 220px;
+  }
+  .campo-control label {
+    margin-top: 0;
+  }
+  .lista-checks-maquinas {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #e0e0e0;
+  }
+  .cabecera-checks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .cabecera-checks strong {
+    font-size: 14px;
+  }
+  .acciones-checks button {
+    background: #e9ecef;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .acciones-checks button:hover {
+    background: #dde2e6;
+  }
+  .grid-maquinas-check {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .item-check-maquina {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    border: 1px solid #d6d8db;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .item-check-maquina input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    cursor: pointer;
+  }
   .oculto {
     display: none;
   }
@@ -176,7 +257,7 @@
 <section id="altaMaquina" class="active" role="tabpanel" aria-labelledby="tabAlta">
   <h2>Dar de Alta Máquina</h2>
   <form id="formAltaMaquina">
-    <label for="refMaquina">Referencia de la Máquina:</label>
+    <label for="refMaquina">Número de Serie / Referencia de la Máquina:</label>
     <input type="text" id="refMaquina" maxlength="50" required />
 
     <label for="situacionAlta">Situación (Ubicación):</label>
@@ -184,10 +265,9 @@
       <option value="">-- Elige situación --</option>
     </select>
 
-    <div id="grupoColorAlta" class="oculto">
+    <div id="grupoColorAlta">
       <label for="colorAlta">Color de Tóner:</label>
-      <select id="colorAlta">
-        <option value="">-- Elige color --</option>
+      <select id="colorAlta" required>
         <option value="Negro">Negro</option>
         <option value="Azul">Azul</option>
         <option value="Magenta">Magenta</option>
@@ -205,7 +285,7 @@
   <form id="formEntradaToner">
     <label for="situacionEntrada">Situación (Ubicación):</label>
     <select id="situacionEntrada" required>
-      <option value="">-- Elige situación --</option>
+      <option value="">-- Elige situación o selecciona máquina abajo --</option>
     </select>
 
     <div id="grupoColorEntrada" class="oculto">
@@ -219,10 +299,12 @@
       </select>
     </div>
 
-    <label for="selectMaquinaEntrada">Máquina:</label>
+    <label for="selectMaquinaEntrada">Máquina (Número de Serie / Referencia):</label>
     <select id="selectMaquinaEntrada" required>
-      <option value="">-- Elige una máquina --</option>
+      <option value="">-- Elige una máquina o selecciona situación arriba --</option>
     </select>
+
+    <button type="button" class="btn-limpiar" id="limpiarEntrada">Limpiar selección</button>
 
     <label for="cantidadEntrada">Cantidad de Tóners que llegan:</label>
     <input type="number" id="cantidadEntrada" value="1" min="1" required />
@@ -240,7 +322,7 @@
   <form id="formCambioToner">
     <label for="situacionCambio">Situación (Ubicación):</label>
     <select id="situacionCambio" required>
-      <option value="">-- Elige situación --</option>
+      <option value="">-- Elige situación o selecciona máquina abajo --</option>
     </select>
 
     <div id="grupoColorCambio" class="oculto">
@@ -254,10 +336,12 @@
       </select>
     </div>
 
-    <label for="selectMaquinaCambio">Máquina:</label>
+    <label for="selectMaquinaCambio">Máquina (Número de Serie / Referencia):</label>
     <select id="selectMaquinaCambio" required>
-      <option value="">-- Elige una máquina --</option>
+      <option value="">-- Elige una máquina o selecciona situación arriba --</option>
     </select>
+
+    <button type="button" class="btn-limpiar" id="limpiarCambio">Limpiar selección</button>
 
     <label for="fechaCambio">Fecha y Hora del Cambio:</label>
     <input type="datetime-local" id="fechaCambio" required />
@@ -283,7 +367,7 @@
   <table id="tablaMaquinas">
     <thead>
       <tr>
-        <th>Referencia</th>
+        <th>Número de Serie</th>
         <th>Ubicación</th>
         <th>Color</th>
         <th>Stock</th>
@@ -296,35 +380,53 @@
 
 <!-- Listados -->
 <section id="listados" role="tabpanel" aria-labelledby="tabListados">
-  <h2>Listados de Entradas y Cambios de Tóner</h2>
+  <h2>Listado de Movimientos de Tóner</h2>
 
-  <h3>Entradas de Tóner</h3>
-  <table id="tablaEntradas">
+  <div class="filtros-listado">
+    <div class="fila-controles">
+      <div class="campo-control">
+        <label for="filtroTipoMovimiento">Tipo de movimiento:</label>
+        <select id="filtroTipoMovimiento">
+          <option value="todos">Todos (Entradas y Cambios)</option>
+          <option value="entradas">Solo Entradas</option>
+          <option value="cambios">Solo Cambios / Salidas</option>
+        </select>
+      </div>
+
+      <div class="campo-control">
+        <label for="filtroMaquinaRapido">Elegir máquina rápida:</label>
+        <select id="filtroMaquinaRapido">
+          <option value="__TODAS__">General (Todas las máquinas)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="lista-checks-maquinas">
+      <div class="cabecera-checks">
+        <strong>Seleccionar una o varias máquinas:</strong>
+        <div class="acciones-checks">
+          <button type="button" id="btnMarcarTodas">Todas</button>
+          <button type="button" id="btnDesmarcarTodas">Ninguna (Ver todas)</button>
+        </div>
+      </div>
+      <div id="contenedorChecksMaquinas" class="grid-maquinas-check"></div>
+    </div>
+  </div>
+
+  <table id="tablaMovimientos">
     <thead>
       <tr>
-        <th>Situación</th>
-        <th>Máquina</th>
-        <th>Cantidad</th>
-        <th>Fecha y Hora</th>
+        <th>Nº Serie Máquina</th>
+        <th>Ubicación</th>
+        <th>Fecha y Hora Entrada</th>
+        <th>Fecha y Hora Cambio</th>
+        <th>Quién lo cambió</th>
       </tr>
     </thead>
     <tbody></tbody>
   </table>
-  <button class="export-btn" id="exportEntradas">Exportar Entradas</button>
 
-  <h3 style="margin-top: 30px;">Cambios de Tóner</h3>
-  <table id="tablaCambios">
-    <thead>
-      <tr>
-        <th>Situación</th>
-        <th>Máquina</th>
-        <th>Persona</th>
-        <th>Fecha y Hora</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
-  <button class="export-btn" id="exportCambios">Exportar Cambios</button>
+  <button class="export-btn" id="exportMovimientos">Exportar Listado</button>
 </section>
 
 <script type="module">
@@ -374,6 +476,12 @@
     return UBICACIONES_COLOR.includes(ubicacion);
   }
 
+  function obtenerColorEfectivo(ubicacion, color) {
+    if (!ubicacion) return "";
+    if (!esUbicacionColor(ubicacion)) return "Negro";
+    return color || "";
+  }
+
   function construirSituacionCompleta(ubicacion, color) {
     if (!ubicacion) return "";
     if (esUbicacionColor(ubicacion)) {
@@ -389,12 +497,20 @@
   };
 
   let idEnEdicion = null;
+  let clavesMaquinasSeleccionadas = new Set(); // "nombre|||situacion"
+
+  function claveMaquina(nombre, situacion) {
+    return `${nombre || ""}|||${situacion || ""}`;
+  }
 
   function poblarSelectsUbicacion() {
     const todas = [...UBICACIONES_SIMPLES, ...UBICACIONES_COLOR];
     ["situacionAlta", "situacionEntrada", "situacionCambio"].forEach(id => {
       const sel = document.getElementById(id);
-      sel.innerHTML = '<option value="">-- Elige situación --</option>';
+      const placeholder = id === "situacionAlta"
+        ? "-- Elige situación --"
+        : "-- Elige situación o selecciona máquina abajo --";
+      sel.innerHTML = `<option value="">${placeholder}</option>`;
       todas.forEach(ub => {
         const opt = document.createElement("option");
         opt.value = ub;
@@ -404,7 +520,18 @@
     });
   }
 
-  function sincronizarColorUI(prefix) {
+  function actualizarColorAltaUI() {
+    const ub = document.getElementById("situacionAlta").value;
+    const selColor = document.getElementById("colorAlta");
+    if (!ub || !esUbicacionColor(ub)) {
+      selColor.value = "Negro";
+      selColor.disabled = true;
+    } else {
+      selColor.disabled = false;
+    }
+  }
+
+  function sincronizarColorFormulario(prefix) {
     const selUbicacion = document.getElementById(`situacion${prefix}`);
     const grupoColor = document.getElementById(`grupoColor${prefix}`);
     const selColor = document.getElementById(`color${prefix}`);
@@ -428,6 +555,7 @@
       tab.classList.add('active');
       document.getElementById(tab.getAttribute('aria-controls')).classList.add('active');
       if (tab.id === 'tabListados') {
+        pintarControlesListadoMaquinas();
         pintarListados();
       } else if (tab.id === 'tabMaquinas') {
         pintarListadoMaquinas();
@@ -440,17 +568,22 @@
     onSnapshot(qMaquinas, (snapshot) => {
       datosCache.maquinas = snapshot.docs.map(d => {
         const data = d.data();
+        const ubicacion = data.ubicacion || data.situacion || "";
+        const color = esUbicacionColor(ubicacion) ? (data.color || "") : "Negro";
+        const situacion = construirSituacionCompleta(ubicacion, color) || data.situacion || ubicacion;
         return {
           id: d.id,
           nombre: data.nombre || "",
-          situacion: data.situacion || data.ubicacion || "",
-          ubicacion: data.ubicacion || "",
-          color: data.color || ""
+          situacion,
+          ubicacion,
+          color
         };
       });
-      filtrarMaquinasPorSituacion("Entrada");
-      filtrarMaquinasPorSituacion("Cambio");
+      refrescarSelectMaquinas("Entrada");
+      refrescarSelectMaquinas("Cambio");
       pintarListadoMaquinas();
+      pintarControlesListadoMaquinas();
+      pintarListados();
     }, (err) => {
       console.error("Error leyendo máquinas:", err);
     });
@@ -476,42 +609,86 @@
     });
   }
 
-  function filtrarMaquinasPorSituacion(prefix) {
+  function refrescarSelectMaquinas(prefix, mantenerIdMaquina = true) {
     const ub = document.getElementById(`situacion${prefix}`).value;
     const col = document.getElementById(`color${prefix}`).value;
-    const selectMaq = document.getElementById(prefix === "Entrada" ? "selectMaquinaEntrada" : "selectMaquinaCambio");
-    const valorPrevio = selectMaq.value;
+    const selectMaq = document.getElementById(`selectMaquina${prefix}`);
+    const idPrevio = mantenerIdMaquina ? selectMaq.value : "";
 
-    const situacionBuscada = construirSituacionCompleta(ub, col);
-    selectMaq.innerHTML = '<option value="">-- Elige una máquina --</option>';
+    let lista = datosCache.maquinas;
 
-    if (!situacionBuscada) {
-      if (prefix === "Cambio") mostrarStockCambio();
-      return;
+    if (ub) {
+      if (esUbicacionColor(ub) && !col) {
+        lista = datosCache.maquinas.filter(m => m.ubicacion === ub);
+      } else {
+        const sit = construirSituacionCompleta(ub, col);
+        lista = datosCache.maquinas.filter(m => m.situacion === sit);
+      }
     }
 
-    const coincidencias = datosCache.maquinas.filter(m => m.situacion === situacionBuscada);
-    coincidencias.forEach(m => {
+    selectMaq.innerHTML = '<option value="">-- Elige una máquina o selecciona situación arriba --</option>';
+    lista.forEach(m => {
       const opt = document.createElement("option");
-      opt.value = m.nombre;
-      opt.textContent = m.nombre;
+      opt.value = m.id;
+      opt.textContent = ub ? m.nombre : `${m.nombre} (${m.situacion})`;
       selectMaq.appendChild(opt);
     });
 
-    if (valorPrevio && coincidencias.some(m => m.nombre === valorPrevio)) {
-      selectMaq.value = valorPrevio;
+    if (idPrevio && lista.some(m => m.id === idPrevio)) {
+      selectMaq.value = idPrevio;
+    } else if (ub && (!esUbicacionColor(ub) || col) && lista.length === 1) {
+      selectMaq.value = lista[0].id;
     }
 
     if (prefix === "Cambio") mostrarStockCambio();
   }
 
-  ["Alta", "Entrada", "Cambio"].forEach(prefix => {
+  function alCambiarMaquina(prefix) {
+    const selectMaq = document.getElementById(`selectMaquina${prefix}`);
+    const idMaq = selectMaq.value;
+    const maq = datosCache.maquinas.find(m => m.id === idMaq);
+
+    if (maq) {
+      const selUb = document.getElementById(`situacion${prefix}`);
+      const selCol = document.getElementById(`color${prefix}`);
+
+      selUb.value = maq.ubicacion;
+      sincronizarColorFormulario(prefix);
+      if (esUbicacionColor(maq.ubicacion)) {
+        selCol.value = maq.color;
+      }
+      refrescarSelectMaquinas(prefix, true);
+    }
+
+    if (prefix === "Cambio") mostrarStockCambio();
+  }
+
+  function limpiarFormularioSeleccion(prefix) {
+    document.getElementById(`situacion${prefix}`).value = "";
+    document.getElementById(`color${prefix}`).value = "";
+    sincronizarColorFormulario(prefix);
+    refrescarSelectMaquinas(prefix, false);
+    if (prefix === "Cambio") mostrarStockCambio();
+  }
+
+  document.getElementById("situacionAlta").addEventListener("change", actualizarColorAltaUI);
+
+  ["Entrada", "Cambio"].forEach(prefix => {
     document.getElementById(`situacion${prefix}`).addEventListener("change", () => {
-      sincronizarColorUI(prefix);
-      if (prefix !== "Alta") filtrarMaquinasPorSituacion(prefix);
+      sincronizarColorFormulario(prefix);
+      refrescarSelectMaquinas(prefix, false);
     });
+
     document.getElementById(`color${prefix}`).addEventListener("change", () => {
-      if (prefix !== "Alta") filtrarMaquinasPorSituacion(prefix);
+      refrescarSelectMaquinas(prefix, false);
+    });
+
+    document.getElementById(`selectMaquina${prefix}`).addEventListener("change", () => {
+      alCambiarMaquina(prefix);
+    });
+
+    document.getElementById(`limpiar${prefix}`).addEventListener("click", () => {
+      limpiarFormularioSeleccion(prefix);
     });
   });
 
@@ -521,13 +698,14 @@
     const btn = e.target.querySelector('button[type="submit"]');
     const ref = e.target.refMaquina.value.trim();
     const ubicacion = document.getElementById('situacionAlta').value;
-    const color = document.getElementById('colorAlta').value;
+    const colorSeleccionado = document.getElementById('colorAlta').value;
 
     if (!ref) return alert('Referencia no puede estar vacía.');
     if (!ubicacion) return alert('Selecciona una situación.');
-    if (esUbicacionColor(ubicacion) && !color) return alert('Selecciona un color.');
+    if (esUbicacionColor(ubicacion) && !colorSeleccionado) return alert('Selecciona un color.');
 
-    const situacion = construirSituacionCompleta(ubicacion, color);
+    const colorFinal = obtenerColorEfectivo(ubicacion, colorSeleccionado);
+    const situacion = construirSituacionCompleta(ubicacion, colorFinal);
 
     const existe = datosCache.maquinas.some(
       m => m.nombre.toLowerCase() === ref.toLowerCase() && m.situacion === situacion
@@ -540,12 +718,12 @@
         nombre: ref,
         situacion,
         ubicacion,
-        color: color || "",
+        color: colorFinal,
         creadoEn: new Date().toISOString()
       });
-      alert(`Máquina "${ref}" dada de alta en "${situacion}".`);
+      alert(`Máquina "${ref}" dada de alta en "${situacion}" (Color: ${colorFinal}).`);
       e.target.reset();
-      sincronizarColorUI("Alta");
+      actualizarColorAltaUI();
     } catch (err) {
       console.error(err);
       alert('No se pudo dar de alta la máquina en Firestore.');
@@ -569,32 +747,26 @@
   formEntradaToner.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
-    const ubicacion = document.getElementById('situacionEntrada').value;
-    const color = document.getElementById('colorEntrada').value;
-    const maquina = document.getElementById('selectMaquinaEntrada').value;
+    const idMaq = document.getElementById('selectMaquinaEntrada').value;
+    const maq = datosCache.maquinas.find(m => m.id === idMaq);
     const cantidad = parseInt(document.getElementById('cantidadEntrada').value, 10);
     const fechaHora = document.getElementById('fechaEntrada').value;
 
-    if (!ubicacion) return alert('Selecciona una situación.');
-    if (esUbicacionColor(ubicacion) && !color) return alert('Selecciona un color.');
-    if (!maquina) return alert('Selecciona una máquina válida.');
+    if (!maq) return alert('Selecciona una máquina o situación válida.');
     if (isNaN(cantidad) || cantidad < 1) return alert('Cantidad debe ser mayor o igual a 1.');
     if (!fechaHora) return alert('Selecciona fecha y hora.');
-
-    const situacion = construirSituacionCompleta(ubicacion, color);
 
     btn.disabled = true;
     try {
       await addDoc(collection(db, "entradas"), {
-        situacion,
-        maquina,
+        situacion: maq.situacion,
+        maquina: maq.nombre,
         cantidad,
         fechaHora
       });
-      alert(`Entrada de ${cantidad} tóner(es) registrada para "${maquina}" (${situacion}).`);
+      alert(`Entrada de ${cantidad} tóner(es) registrada para "${maq.nombre}" (${maq.situacion}).`);
       e.target.reset();
-      sincronizarColorUI("Entrada");
-      filtrarMaquinasPorSituacion("Entrada");
+      limpiarFormularioSeleccion("Entrada");
       setFechaActualEntrada();
     } catch (err) {
       console.error(err);
@@ -610,39 +782,33 @@
   formCambioToner.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
-    const ubicacion = document.getElementById('situacionCambio').value;
-    const color = document.getElementById('colorCambio').value;
-    const maquina = document.getElementById('selectMaquinaCambio').value;
+    const idMaq = document.getElementById('selectMaquinaCambio').value;
+    const maq = datosCache.maquinas.find(m => m.id === idMaq);
     const fechaHora = document.getElementById('fechaCambio').value;
     const persona = document.getElementById('personaCambio').value;
 
-    if (!ubicacion) return alert('Selecciona una situación.');
-    if (esUbicacionColor(ubicacion) && !color) return alert('Selecciona un color.');
-    if (!maquina) return alert('Selecciona una máquina válida.');
+    if (!maq) return alert('Selecciona una máquina o situación válida.');
     if (!fechaHora) return alert('Selecciona fecha y hora.');
     if (!persona) return alert('Selecciona quién realiza el cambio.');
 
-    const situacion = construirSituacionCompleta(ubicacion, color);
-    const stock = obtenerStock(maquina, situacion);
+    const stock = obtenerStock(maq.nombre, maq.situacion);
     if (stock < 1) {
-      alert(`No hay stock suficiente para cambiar el tóner en "${maquina}" (${situacion}).`);
+      alert(`No hay stock suficiente para cambiar el tóner en "${maq.nombre}" (${maq.situacion}).`);
       return;
     }
 
     btn.disabled = true;
     try {
       await addDoc(collection(db, "cambios"), {
-        situacion,
-        maquina,
+        situacion: maq.situacion,
+        maquina: maq.nombre,
         fechaHora,
         persona
       });
-      alert(`Cambio de tóner registrado para "${maquina}" (${situacion}) por ${persona}.`);
+      alert(`Cambio de tóner registrado para "${maq.nombre}" (${maq.situacion}) por ${persona}.`);
       e.target.reset();
-      sincronizarColorUI("Cambio");
-      filtrarMaquinasPorSituacion("Cambio");
+      limpiarFormularioSeleccion("Cambio");
       setFechaActualCambio();
-      mostrarStockCambio();
     } catch (err) {
       console.error(err);
       alert('No se pudo registrar el cambio en Firestore.');
@@ -652,21 +818,16 @@
   });
 
   function mostrarStockCambio() {
-    const ub = document.getElementById('situacionCambio').value;
-    const col = document.getElementById('colorCambio').value;
-    const ref = document.getElementById('selectMaquinaCambio').value;
-    const situacion = construirSituacionCompleta(ub, col);
-
-    if (!ref || !situacion) {
+    const idMaq = document.getElementById('selectMaquinaCambio').value;
+    const maq = datosCache.maquinas.find(m => m.id === idMaq);
+    if (!maq) {
       stockInfoCambio.textContent = '';
       return;
     }
-    const stock = obtenerStock(ref, situacion);
-    stockInfoCambio.textContent = `Stock actual de "${ref}" (${situacion}): ${stock} tóner(es).`;
+    const stock = obtenerStock(maq.nombre, maq.situacion);
+    stockInfoCambio.textContent = `Stock actual de "${maq.nombre}" (${maq.situacion}): ${stock} tóner(es).`;
   }
-  document.getElementById('selectMaquinaCambio').addEventListener('change', mostrarStockCambio);
 
-  // Listado de máquinas con edición completa
   function pintarListadoMaquinas() {
     const tbody = document.querySelector('#tablaMaquinas tbody');
     if (!tbody) return;
@@ -677,6 +838,7 @@
     datosCache.maquinas.forEach(m => {
       const tr = document.createElement('tr');
       const stock = obtenerStock(m.nombre, m.situacion);
+      const colorMostrado = esUbicacionColor(m.ubicacion) ? (m.color || '') : 'Negro';
 
       if (idEnEdicion === m.id) {
         const opcionesUb = todasUbicaciones
@@ -684,10 +846,10 @@
           .join('');
 
         const opcionesCol = COLORES
-          .map(c => `<option value="${escapeHtml(c)}" ${c === m.color ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+          .map(c => `<option value="${escapeHtml(c)}" ${c === colorMostrado ? 'selected' : ''}>${escapeHtml(c)}</option>`)
           .join('');
 
-        const mostrarCol = esUbicacionColor(m.ubicacion);
+        const esColor = esUbicacionColor(m.ubicacion);
 
         tr.innerHTML = `
           <td><input type="text" class="inline-input" id="editRef_${m.id}" value="${escapeHtml(m.nombre)}" maxlength="50" /></td>
@@ -697,11 +859,9 @@
             </select>
           </td>
           <td>
-            <select class="inline-select ${mostrarCol ? '' : 'oculto'}" id="editCol_${m.id}">
-              <option value="">-- Color --</option>
+            <select class="inline-select" id="editCol_${m.id}" ${esColor ? '' : 'disabled'}>
               ${opcionesCol}
             </select>
-            <span id="sinCol_${m.id}" class="${mostrarCol ? 'oculto' : ''}">—</span>
           </td>
           <td>${stock}</td>
           <td class="acciones-td">
@@ -713,7 +873,7 @@
         tr.innerHTML = `
           <td>${escapeHtml(m.nombre)}</td>
           <td>${escapeHtml(m.ubicacion || m.situacion)}</td>
-          <td>${escapeHtml(m.color || '—')}</td>
+          <td>${escapeHtml(colorMostrado)}</td>
           <td>${stock}</td>
           <td class="acciones-td">
             <button type="button" class="btn-editar" data-editar="${m.id}">Editar</button>
@@ -741,17 +901,14 @@
     if (idEnEdicion) {
       const selUbEdit = document.getElementById(`editUb_${idEnEdicion}`);
       const selColEdit = document.getElementById(`editCol_${idEnEdicion}`);
-      const spanSinCol = document.getElementById(`sinCol_${idEnEdicion}`);
 
-      if (selUbEdit && selColEdit && spanSinCol) {
+      if (selUbEdit && selColEdit) {
         selUbEdit.addEventListener('change', () => {
           if (esUbicacionColor(selUbEdit.value)) {
-            selColEdit.classList.remove('oculto');
-            spanSinCol.classList.add('oculto');
+            selColEdit.disabled = false;
           } else {
-            selColEdit.classList.add('oculto');
-            selColEdit.value = '';
-            spanSinCol.classList.remove('oculto');
+            selColEdit.value = "Negro";
+            selColEdit.disabled = true;
           }
         });
       }
@@ -765,7 +922,7 @@
 
         const nuevaRef = document.getElementById(`editRef_${id}`).value.trim();
         const nuevaUb = document.getElementById(`editUb_${id}`).value;
-        const nuevoCol = document.getElementById(`editCol_${id}`).value;
+        const nuevoCol = obtenerColorEfectivo(nuevaUb, document.getElementById(`editCol_${id}`).value);
 
         if (!nuevaRef) return alert('La referencia no puede estar vacía.');
         if (!nuevaUb) return alert('Selecciona una ubicación.');
@@ -783,11 +940,10 @@
           await updateDoc(doc(db, "maquinas", id), {
             nombre: nuevaRef,
             ubicacion: nuevaUb,
-            color: esUbicacionColor(nuevaUb) ? nuevoCol : "",
+            color: nuevoCol,
             situacion: nuevaSituacion
           });
 
-          // Actualizar registros históricos asociados si cambiaron referencia o situación
           if (original.nombre !== nuevaRef || original.situacion !== nuevaSituacion) {
             const batch = writeBatch(db);
             datosCache.entradas
@@ -822,23 +978,228 @@
     });
   }
 
-  function pintarListados() {
-    const { entradas, cambios } = datosCache;
-    const tbodyEntradas = document.querySelector('#tablaEntradas tbody');
-    const tbodyCambios = document.querySelector('#tablaCambios tbody');
+  // Obtener catálogo único de máquinas (dadas de alta + históricas si existieran)
+  function obtenerCatalogoMaquinasListado() {
+    const mapa = new Map();
+    datosCache.maquinas.forEach(m => {
+      const k = claveMaquina(m.nombre, m.situacion);
+      if (!mapa.has(k)) {
+        mapa.set(k, {
+          clave: k,
+          nombre: m.nombre,
+          situacion: m.situacion || m.ubicacion || ""
+        });
+      }
+    });
+    datosCache.entradas.forEach(e => {
+      const k = claveMaquina(e.maquina, e.situacion);
+      if (!mapa.has(k)) {
+        mapa.set(k, {
+          clave: k,
+          nombre: e.maquina || "",
+          situacion: e.situacion || ""
+        });
+      }
+    });
+    datosCache.cambios.forEach(c => {
+      const k = claveMaquina(c.maquina, c.situacion);
+      if (!mapa.has(k)) {
+        mapa.set(k, {
+          clave: k,
+          nombre: c.maquina || "",
+          situacion: c.situacion || ""
+        });
+      }
+    });
+    return Array.from(mapa.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }
 
-    tbodyEntradas.innerHTML = '';
-    entradas.forEach(e => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(e.situacion || '')}</td><td>${escapeHtml(e.maquina)}</td><td>${e.cantidad}</td><td>${formatFechaHora(e.fechaHora)}</td>`;
-      tbodyEntradas.appendChild(tr);
+  function pintarControlesListadoMaquinas() {
+    const selRapido = document.getElementById('filtroMaquinaRapido');
+    const contChecks = document.getElementById('contenedorChecksMaquinas');
+    if (!selRapido || !contChecks) return;
+
+    const catalogo = obtenerCatalogoMaquinasListado();
+    const valorSelectPrevio = selRapido.value;
+
+    selRapido.innerHTML = '<option value="__TODAS__">General (Todas las máquinas)</option>';
+    catalogo.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.clave;
+      opt.textContent = `${m.nombre} — ${m.situacion}`;
+      selRapido.appendChild(opt);
     });
 
-    tbodyCambios.innerHTML = '';
-    cambios.forEach(c => {
+    if (valorSelectPrevio && Array.from(selRapido.options).some(o => o.value === valorSelectPrevio)) {
+      selRapido.value = valorSelectPrevio;
+    }
+
+    contChecks.innerHTML = '';
+    catalogo.forEach(m => {
+      const label = document.createElement('label');
+      label.className = 'item-check-maquina';
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.value = m.clave;
+      chk.checked = clavesMaquinasSeleccionadas.has(m.clave);
+
+      chk.addEventListener('change', () => {
+        if (chk.checked) {
+          clavesMaquinasSeleccionadas.add(m.clave);
+        } else {
+          clavesMaquinasSeleccionadas.delete(m.clave);
+        }
+        // Si se marcan checks, sincronizar select rápido a "General" para no confundir
+        if (clavesMaquinasSeleccionadas.size > 0) {
+          selRapido.value = '__TODAS__';
+        }
+        pintarListados();
+      });
+
+      const texto = document.createElement('span');
+      texto.textContent = `${m.nombre} (${m.situacion})`;
+
+      label.appendChild(chk);
+      label.appendChild(texto);
+      contChecks.appendChild(label);
+    });
+  }
+
+  document.getElementById('filtroTipoMovimiento').addEventListener('change', pintarListados);
+
+  document.getElementById('filtroMaquinaRapido').addEventListener('change', (e) => {
+    const val = e.target.value;
+    clavesMaquinasSeleccionadas.clear();
+    if (val !== '__TODAS__') {
+      clavesMaquinasSeleccionadas.add(val);
+    }
+    pintarControlesListadoMaquinas();
+    pintarListados();
+  });
+
+  document.getElementById('btnMarcarTodas').addEventListener('click', () => {
+    clavesMaquinasSeleccionadas.clear();
+    obtenerCatalogoMaquinasListado().forEach(m => clavesMaquinasSeleccionadas.add(m.clave));
+    document.getElementById('filtroMaquinaRapido').value = '__TODAS__';
+    pintarControlesListadoMaquinas();
+    pintarListados();
+  });
+
+  document.getElementById('btnDesmarcarTodas').addEventListener('click', () => {
+    clavesMaquinasSeleccionadas.clear();
+    document.getElementById('filtroMaquinaRapido').value = '__TODAS__';
+    pintarControlesListadoMaquinas();
+    pintarListados();
+  });
+
+  // Empareja cronológicamente cada unidad de tóner entrada con su cambio correspondiente si existe
+  function construirFilasMovimientos() {
+    const tipo = document.getElementById('filtroTipoMovimiento').value;
+    const hayFiltroMaquinas = clavesMaquinasSeleccionadas.size > 0;
+
+    const pasaFiltroMaquina = (nombre, situacion) => {
+      if (!hayFiltroMaquinas) return true;
+      return clavesMaquinasSeleccionadas.has(claveMaquina(nombre, situacion));
+    };
+
+    // Agrupar entradas y cambios por máquina+situación
+    const grupos = new Map();
+
+    const asegurarGrupo = (nombre, situacion) => {
+      const k = claveMaquina(nombre, situacion);
+      if (!grupos.has(k)) {
+        grupos.set(k, {
+          maquina: nombre || "",
+          situacion: situacion || "",
+          entradas: [],
+          cambios: []
+        });
+      }
+      return grupos.get(k);
+    };
+
+    datosCache.entradas.forEach(e => {
+      const cant = Math.max(1, Number(e.cantidad || 1));
+      const g = asegurarGrupo(e.maquina, e.situacion);
+      for (let i = 0; i < cant; i++) {
+        g.entradas.push({
+          fechaHora: e.fechaHora || ""
+        });
+      }
+    });
+
+    datosCache.cambios.forEach(c => {
+      const g = asegurarGrupo(c.maquina, c.situacion);
+      g.cambios.push({
+        fechaHora: c.fechaHora || "",
+        persona: c.persona || ""
+      });
+    });
+
+    const filas = [];
+
+    grupos.forEach(g => {
+      if (!pasaFiltroMaquina(g.maquina, g.situacion)) return;
+
+      // Ordenar cronológicamente ascendente para emparejar entrada -> cambio
+      const entsAsc = [...g.entradas].sort((a, b) => String(a.fechaHora).localeCompare(String(b.fechaHora)));
+      const camsAsc = [...g.cambios].sort((a, b) => String(a.fechaHora).localeCompare(String(b.fechaHora)));
+
+      const totalUnidades = Math.max(entsAsc.length, camsAsc.length);
+
+      for (let i = 0; i < totalUnidades; i++) {
+        const ent = entsAsc[i] || null;
+        const cam = camsAsc[i] || null;
+
+        if (tipo === 'entradas' && !ent) continue;
+        if (tipo === 'cambios' && !cam) continue;
+
+        filas.push({
+          maquina: g.maquina,
+          situacion: g.situacion,
+          fechaEntradaRaw: ent ? ent.fechaHora : "",
+          fechaEntrada: ent ? formatFechaHora(ent.fechaHora) : "—",
+          fechaCambioRaw: cam ? cam.fechaHora : "",
+          fechaCambio: cam ? formatFechaHora(cam.fechaHora) : "Sin cambiar",
+          persona: cam ? (cam.persona || "—") : "—"
+        });
+      }
+    });
+
+    // Ordenar de más reciente a más antiguo según fecha de cambio o entrada
+    filas.sort((a, b) => {
+      const refA = a.fechaCambioRaw || a.fechaEntradaRaw || "";
+      const refB = b.fechaCambioRaw || b.fechaEntradaRaw || "";
+      return String(refB).localeCompare(String(refA));
+    });
+
+    return filas;
+  }
+
+  function pintarListados() {
+    const tbody = document.querySelector('#tablaMovimientos tbody');
+    if (!tbody) return;
+    const filas = construirFilasMovimientos();
+    tbody.innerHTML = '';
+
+    if (filas.length === 0) {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(c.situacion || '')}</td><td>${escapeHtml(c.maquina)}</td><td>${escapeHtml(c.persona)}</td><td>${formatFechaHora(c.fechaHora)}</td>`;
-      tbodyCambios.appendChild(tr);
+      tr.innerHTML = '<td colspan="5" style="text-align:center; color:#666;">No hay movimientos que coincidan con el filtro seleccionado.</td>';
+      tbody.appendChild(tr);
+      return;
+    }
+
+    filas.forEach(f => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(f.maquina)}</td>
+        <td>${escapeHtml(f.situacion)}</td>
+        <td>${escapeHtml(f.fechaEntrada)}</td>
+        <td>${escapeHtml(f.fechaCambio)}</td>
+        <td>${escapeHtml(f.persona)}</td>
+      `;
+      tbody.appendChild(tr);
     });
   }
 
@@ -858,19 +1219,13 @@
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  document.getElementById('exportEntradas').addEventListener('click', () => {
-    const { entradas } = datosCache;
-    if (entradas.length === 0) return alert('No hay entradas para exportar.');
-    let texto = 'Situación\tMáquina\tCantidad\tFecha y Hora\n';
-    texto += entradas.map(e => `${e.situacion || ''}\t${e.maquina}\t${e.cantidad}\t${formatFechaHora(e.fechaHora)}`).join('\n');
-    copiarTexto(texto);
-  });
-
-  document.getElementById('exportCambios').addEventListener('click', () => {
-    const { cambios } = datosCache;
-    if (cambios.length === 0) return alert('No hay cambios para exportar.');
-    let texto = 'Situación\tMáquina\tPersona\tFecha y Hora\n';
-    texto += cambios.map(c => `${c.situacion || ''}\t${c.maquina}\t${c.persona}\t${formatFechaHora(c.fechaHora)}`).join('\n');
+  document.getElementById('exportMovimientos').addEventListener('click', () => {
+    const filas = construirFilasMovimientos();
+    if (filas.length === 0) return alert('No hay movimientos para exportar.');
+    let texto = 'Nº Serie Máquina\tUbicación\tFecha y Hora Entrada\tFecha y Hora Cambio\tQuién lo cambió\n';
+    texto += filas
+      .map(f => `${f.maquina}\t${f.situacion}\t${f.fechaEntrada}\t${f.fechaCambio}\t${f.persona}`)
+      .join('\n');
     copiarTexto(texto);
   });
 
@@ -896,9 +1251,9 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     poblarSelectsUbicacion();
-    sincronizarColorUI("Alta");
-    sincronizarColorUI("Entrada");
-    sincronizarColorUI("Cambio");
+    actualizarColorAltaUI();
+    sincronizarColorFormulario("Entrada");
+    sincronizarColorFormulario("Cambio");
     setFechaActualEntrada();
     setFechaActualCambio();
     iniciarEscuchaFirestore();
