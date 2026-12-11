@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Dashboard Control de Tóners</title>
+<title>Control de Toners - Pabellón Niño Jesús</title>
 <style>
   body {
     font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 10px;
@@ -107,18 +107,14 @@
   .export-btn:hover {
     background-color: #117a8b;
   }
-  .estado-sync {
-    text-align: center;
-    font-size: 13px;
-    color: #555;
-    margin-bottom: 15px;
+  .oculto {
+    display: none;
   }
 </style>
 </head>
 <body>
 
-<h1>Dashboard Control de Tóners - Edificio</h1>
-<div class="estado-sync" id="estadoSync">Conectando con Firebase Firestore...</div>
+<h1>Control de Toners - Pabellón Niño Jesús</h1>
 
 <nav>
   <button id="tabAlta" class="active" aria-controls="altaMaquina">Alta Máquina</button>
@@ -133,6 +129,23 @@
   <form id="formAltaMaquina">
     <label for="refMaquina">Referencia de la Máquina:</label>
     <input type="text" id="refMaquina" maxlength="50" required />
+
+    <label for="situacionAlta">Situación (Ubicación):</label>
+    <select id="situacionAlta" required>
+      <option value="">-- Elige situación --</option>
+    </select>
+
+    <div id="grupoColorAlta" class="oculto">
+      <label for="colorAlta">Color de Tóner:</label>
+      <select id="colorAlta">
+        <option value="">-- Elige color --</option>
+        <option value="Negro">Negro</option>
+        <option value="Azul">Azul</option>
+        <option value="Magenta">Magenta</option>
+        <option value="Amarillo">Amarillo</option>
+      </select>
+    </div>
+
     <button type="submit" class="submit-btn">Dar de Alta</button>
   </form>
 </section>
@@ -141,7 +154,23 @@
 <section id="entradaToner" role="tabpanel" aria-labelledby="tabEntrada">
   <h2>Registrar Entrada de Tóners</h2>
   <form id="formEntradaToner">
-    <label for="selectMaquinaEntrada">Selecciona la Máquina:</label>
+    <label for="situacionEntrada">Situación (Ubicación):</label>
+    <select id="situacionEntrada" required>
+      <option value="">-- Elige situación --</option>
+    </select>
+
+    <div id="grupoColorEntrada" class="oculto">
+      <label for="colorEntrada">Color:</label>
+      <select id="colorEntrada">
+        <option value="">-- Elige color --</option>
+        <option value="Negro">Negro</option>
+        <option value="Azul">Azul</option>
+        <option value="Magenta">Magenta</option>
+        <option value="Amarillo">Amarillo</option>
+      </select>
+    </div>
+
+    <label for="selectMaquinaEntrada">Máquina:</label>
     <select id="selectMaquinaEntrada" required>
       <option value="">-- Elige una máquina --</option>
     </select>
@@ -160,7 +189,23 @@
 <section id="cambioToner" role="tabpanel" aria-labelledby="tabCambio">
   <h2>Registrar Cambio de Tóner</h2>
   <form id="formCambioToner">
-    <label for="selectMaquinaCambio">Selecciona la Máquina:</label>
+    <label for="situacionCambio">Situación (Ubicación):</label>
+    <select id="situacionCambio" required>
+      <option value="">-- Elige situación --</option>
+    </select>
+
+    <div id="grupoColorCambio" class="oculto">
+      <label for="colorCambio">Color:</label>
+      <select id="colorCambio">
+        <option value="">-- Elige color --</option>
+        <option value="Negro">Negro</option>
+        <option value="Azul">Azul</option>
+        <option value="Magenta">Magenta</option>
+        <option value="Amarillo">Amarillo</option>
+      </select>
+    </div>
+
+    <label for="selectMaquinaCambio">Máquina:</label>
     <select id="selectMaquinaCambio" required>
       <option value="">-- Elige una máquina --</option>
     </select>
@@ -191,6 +236,7 @@
   <table id="tablaEntradas">
     <thead>
       <tr>
+        <th>Situación</th>
         <th>Máquina</th>
         <th>Cantidad</th>
         <th>Fecha y Hora</th>
@@ -204,6 +250,7 @@
   <table id="tablaCambios">
     <thead>
       <tr>
+        <th>Situación</th>
         <th>Máquina</th>
         <th>Persona</th>
         <th>Fecha y Hora</th>
@@ -237,14 +284,71 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  // Caché en memoria sincronizada en tiempo real con Firestore
+  const UBICACIONES_SIMPLES = [
+    "Desarrollo Rural",
+    "Hall 1ª planta",
+    "Familia",
+    "Coordinación CEAS",
+    "Ayuda a domicilio",
+    "Consumo",
+    "Imprenta"
+  ];
+
+  const UBICACIONES_COLOR = [
+    "Color segunda planta",
+    "Color planta baja"
+  ];
+
+  const COLORES = ["Negro", "Azul", "Magenta", "Amarillo"];
+
+  function esUbicacionColor(ubicacion) {
+    return UBICACIONES_COLOR.includes(ubicacion);
+  }
+
+  function construirSituacionCompleta(ubicacion, color) {
+    if (!ubicacion) return "";
+    if (esUbicacionColor(ubicacion)) {
+      return color ? `${ubicacion} - ${color}` : "";
+    }
+    return ubicacion;
+  }
+
   let datosCache = {
-    maquinas: [],
+    maquinas: [], // { nombre, situacion, ubicacion, color }
     entradas: [],
     cambios: []
   };
 
-  const estadoSync = document.getElementById('estadoSync');
+  // Rellenar desplegables de ubicación
+  function poblarSelectsUbicacion() {
+    const todas = [...UBICACIONES_SIMPLES, ...UBICACIONES_COLOR];
+    ["situacionAlta", "situacionEntrada", "situacionCambio"].forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '<option value="">-- Elige situación --</option>';
+      todas.forEach(ub => {
+        const opt = document.createElement("option");
+        opt.value = ub;
+        opt.textContent = ub;
+        sel.appendChild(opt);
+      });
+    });
+  }
+
+  // Mostrar/ocultar desplegable de color según situación
+  function sincronizarColorUI(prefix) {
+    const selUbicacion = document.getElementById(`situacion${prefix}`);
+    const grupoColor = document.getElementById(`grupoColor${prefix}`);
+    const selColor = document.getElementById(`color${prefix}`);
+
+    if (esUbicacionColor(selUbicacion.value)) {
+      grupoColor.classList.remove("oculto");
+      selColor.required = true;
+    } else {
+      grupoColor.classList.add("oculto");
+      selColor.required = false;
+      selColor.value = "";
+    }
+  }
 
   // Manejo del dashboard con pestañas
   const tabs = document.querySelectorAll('nav button');
@@ -263,47 +367,81 @@
 
   // Escuchar cambios en tiempo real desde Firestore
   function iniciarEscuchaFirestore() {
-    let listasCargadas = 0;
-    const marcarListo = () => {
-      listasCargadas++;
-      if (listasCargadas >= 3) {
-        estadoSync.textContent = "Sincronizado en tiempo real con Firestore";
-      }
-    };
-
-    // Máquinas
     const qMaquinas = query(collection(db, "maquinas"), orderBy("nombre", "asc"));
     onSnapshot(qMaquinas, (snapshot) => {
-      datosCache.maquinas = snapshot.docs.map(doc => doc.data().nombre);
-      actualizarSelects();
-      marcarListo();
+      datosCache.maquinas = snapshot.docs.map(doc => {
+        const d = doc.data();
+        return {
+          nombre: d.nombre || "",
+          situacion: d.situacion || d.ubicacion || "",
+          ubicacion: d.ubicacion || "",
+          color: d.color || ""
+        };
+      });
+      filtrarMaquinasPorSituacion("Entrada");
+      filtrarMaquinasPorSituacion("Cambio");
     }, (err) => {
       console.error("Error leyendo máquinas:", err);
-      estadoSync.textContent = "Error de conexión con Firestore (revisa reglas o red)";
     });
 
-    // Entradas
     const qEntradas = query(collection(db, "entradas"), orderBy("fechaHora", "desc"));
     onSnapshot(qEntradas, (snapshot) => {
       datosCache.entradas = snapshot.docs.map(doc => doc.data());
       mostrarStockCambio();
       pintarListados();
-      marcarListo();
     }, (err) => {
       console.error("Error leyendo entradas:", err);
     });
 
-    // Cambios
     const qCambios = query(collection(db, "cambios"), orderBy("fechaHora", "desc"));
     onSnapshot(qCambios, (snapshot) => {
       datosCache.cambios = snapshot.docs.map(doc => doc.data());
       mostrarStockCambio();
       pintarListados();
-      marcarListo();
     }, (err) => {
       console.error("Error leyendo cambios:", err);
     });
   }
+
+  // Filtrar máquinas según situación (y color si aplica)
+  function filtrarMaquinasPorSituacion(prefix) {
+    const ub = document.getElementById(`situacion${prefix}`).value;
+    const col = document.getElementById(`color${prefix}`).value;
+    const selectMaq = document.getElementById(prefix === "Entrada" ? "selectMaquinaEntrada" : "selectMaquinaCambio");
+    const valorPrevio = selectMaq.value;
+
+    const situacionBuscada = construirSituacionCompleta(ub, col);
+    selectMaq.innerHTML = '<option value="">-- Elige una máquina --</option>';
+
+    if (!situacionBuscada) {
+      if (prefix === "Cambio") mostrarStockCambio();
+      return;
+    }
+
+    const coincidencias = datosCache.maquinas.filter(m => m.situacion === situacionBuscada);
+    coincidencias.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.nombre;
+      opt.textContent = m.nombre;
+      selectMaq.appendChild(opt);
+    });
+
+    if (valorPrevio && coincidencias.some(m => m.nombre === valorPrevio)) {
+      selectMaq.value = valorPrevio;
+    }
+
+    if (prefix === "Cambio") mostrarStockCambio();
+  }
+
+  ["Alta", "Entrada", "Cambio"].forEach(prefix => {
+    document.getElementById(`situacion${prefix}`).addEventListener("change", () => {
+      sincronizarColorUI(prefix);
+      if (prefix !== "Alta") filtrarMaquinasPorSituacion(prefix);
+    });
+    document.getElementById(`color${prefix}`).addEventListener("change", () => {
+      if (prefix !== "Alta") filtrarMaquinasPorSituacion(prefix);
+    });
+  });
 
   // Añadir máquina
   const formAltaMaquina = document.getElementById('formAltaMaquina');
@@ -311,19 +449,32 @@
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
     const ref = e.target.refMaquina.value.trim();
-    if (!ref) return alert('Referencia no puede estar vacía.');
+    const ubicacion = document.getElementById('situacionAlta').value;
+    const color = document.getElementById('colorAlta').value;
 
-    const existe = datosCache.maquinas.some(m => m.toLowerCase() === ref.toLowerCase());
-    if (existe) return alert('La máquina ya está dada de alta.');
+    if (!ref) return alert('Referencia no puede estar vacía.');
+    if (!ubicacion) return alert('Selecciona una situación.');
+    if (esUbicacionColor(ubicacion) && !color) return alert('Selecciona un color.');
+
+    const situacion = construirSituacionCompleta(ubicacion, color);
+
+    const existe = datosCache.maquinas.some(
+      m => m.nombre.toLowerCase() === ref.toLowerCase() && m.situacion === situacion
+    );
+    if (existe) return alert('Esa máquina ya está dada de alta en esa situación.');
 
     btn.disabled = true;
     try {
       await addDoc(collection(db, "maquinas"), {
         nombre: ref,
+        situacion,
+        ubicacion,
+        color: color || "",
         creadoEn: new Date().toISOString()
       });
-      alert(`Máquina "${ref}" dada de alta exitosamente.`);
+      alert(`Máquina "${ref}" dada de alta en "${situacion}".`);
       e.target.reset();
+      sincronizarColorUI("Alta");
     } catch (err) {
       console.error(err);
       alert('No se pudo dar de alta la máquina en Firestore.');
@@ -332,39 +483,15 @@
     }
   });
 
-  // Actualizar los select de las máquinas conservando selección si existe
-  function actualizarSelects() {
-    const { maquinas } = datosCache;
-    const selectEntrada = document.getElementById('selectMaquinaEntrada');
-    const selectCambio = document.getElementById('selectMaquinaCambio');
-
-    const prevEntrada = selectEntrada.value;
-    const prevCambio = selectCambio.value;
-
-    [selectEntrada, selectCambio].forEach((select, idx) => {
-      select.innerHTML = '<option value="">-- Elige una máquina --</option>';
-      maquinas.forEach(m => {
-        const option = document.createElement('option');
-        option.value = m;
-        option.textContent = m;
-        select.appendChild(option);
-      });
-      const prev = idx === 0 ? prevEntrada : prevCambio;
-      if (prev && maquinas.includes(prev)) {
-        select.value = prev;
-      }
-    });
-
-    mostrarStockCambio();
-  }
-
-  // Obtener stock actual por máquina sumando entradas y restando cambios
-  function obtenerStock(ref) {
+  // Obtener stock actual por máquina y situación
+  function obtenerStock(ref, situacion) {
     const { entradas, cambios } = datosCache;
     const totalEntradas = entradas
-      .filter(e => e.maquina === ref)
+      .filter(e => e.maquina === ref && (e.situacion || "") === situacion)
       .reduce((a, x) => a + Number(x.cantidad || 0), 0);
-    const totalCambios = cambios.filter(c => c.maquina === ref).length;
+    const totalCambios = cambios
+      .filter(c => c.maquina === ref && (c.situacion || "") === situacion)
+      .length;
     return totalEntradas - totalCambios;
   }
 
@@ -373,23 +500,32 @@
   formEntradaToner.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
-    const maquina = e.target.selectMaquinaEntrada.value;
-    const cantidad = parseInt(e.target.cantidadEntrada.value, 10);
-    const fechaHora = e.target.fechaEntrada.value;
+    const ubicacion = document.getElementById('situacionEntrada').value;
+    const color = document.getElementById('colorEntrada').value;
+    const maquina = document.getElementById('selectMaquinaEntrada').value;
+    const cantidad = parseInt(document.getElementById('cantidadEntrada').value, 10);
+    const fechaHora = document.getElementById('fechaEntrada').value;
 
+    if (!ubicacion) return alert('Selecciona una situación.');
+    if (esUbicacionColor(ubicacion) && !color) return alert('Selecciona un color.');
     if (!maquina) return alert('Selecciona una máquina válida.');
     if (isNaN(cantidad) || cantidad < 1) return alert('Cantidad debe ser mayor o igual a 1.');
     if (!fechaHora) return alert('Selecciona fecha y hora.');
 
+    const situacion = construirSituacionCompleta(ubicacion, color);
+
     btn.disabled = true;
     try {
       await addDoc(collection(db, "entradas"), {
+        situacion,
         maquina,
         cantidad,
         fechaHora
       });
-      alert(`Entrada de ${cantidad} tóner(es) registrada para la máquina ${maquina}.`);
+      alert(`Entrada de ${cantidad} tóner(es) registrada para "${maquina}" (${situacion}).`);
       e.target.reset();
+      sincronizarColorUI("Entrada");
+      filtrarMaquinasPorSituacion("Entrada");
       setFechaActualEntrada();
     } catch (err) {
       console.error(err);
@@ -406,29 +542,37 @@
   formCambioToner.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type="submit"]');
-    const maquina = e.target.selectMaquinaCambio.value;
-    const fechaHora = e.target.fechaCambio.value;
-    const persona = e.target.personaCambio.value;
+    const ubicacion = document.getElementById('situacionCambio').value;
+    const color = document.getElementById('colorCambio').value;
+    const maquina = document.getElementById('selectMaquinaCambio').value;
+    const fechaHora = document.getElementById('fechaCambio').value;
+    const persona = document.getElementById('personaCambio').value;
 
+    if (!ubicacion) return alert('Selecciona una situación.');
+    if (esUbicacionColor(ubicacion) && !color) return alert('Selecciona un color.');
     if (!maquina) return alert('Selecciona una máquina válida.');
     if (!fechaHora) return alert('Selecciona fecha y hora.');
     if (!persona) return alert('Selecciona quién realiza el cambio.');
 
-    const stock = obtenerStock(maquina);
+    const situacion = construirSituacionCompleta(ubicacion, color);
+    const stock = obtenerStock(maquina, situacion);
     if (stock < 1) {
-      alert(`No hay stock suficiente para cambiar el tóner en la máquina ${maquina}.`);
+      alert(`No hay stock suficiente para cambiar el tóner en "${maquina}" (${situacion}).`);
       return;
     }
 
     btn.disabled = true;
     try {
       await addDoc(collection(db, "cambios"), {
+        situacion,
         maquina,
         fechaHora,
         persona
       });
-      alert(`Cambio de tóner registrado para la máquina ${maquina} por ${persona}.`);
+      alert(`Cambio de tóner registrado para "${maquina}" (${situacion}) por ${persona}.`);
       e.target.reset();
+      sincronizarColorUI("Cambio");
+      filtrarMaquinasPorSituacion("Cambio");
       setFechaActualCambio();
       mostrarStockCambio();
     } catch (err) {
@@ -439,16 +583,18 @@
     }
   });
 
-  // Mostrar stock en cambio tóner
   function mostrarStockCambio() {
-    const selectCambio = document.getElementById('selectMaquinaCambio');
-    const ref = selectCambio.value;
-    if (!ref) {
+    const ub = document.getElementById('situacionCambio').value;
+    const col = document.getElementById('colorCambio').value;
+    const ref = document.getElementById('selectMaquinaCambio').value;
+    const situacion = construirSituacionCompleta(ub, col);
+
+    if (!ref || !situacion) {
       stockInfoCambio.textContent = '';
       return;
     }
-    const stock = obtenerStock(ref);
-    stockInfoCambio.textContent = `Stock actual de la máquina "${ref}": ${stock} tóner(es).`;
+    const stock = obtenerStock(ref, situacion);
+    stockInfoCambio.textContent = `Stock actual de "${ref}" (${situacion}): ${stock} tóner(es).`;
   }
   document.getElementById('selectMaquinaCambio').addEventListener('change', mostrarStockCambio);
 
@@ -461,14 +607,14 @@
     tbodyEntradas.innerHTML = '';
     entradas.forEach(e => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(e.maquina)}</td><td>${e.cantidad}</td><td>${formatFechaHora(e.fechaHora)}</td>`;
+      tr.innerHTML = `<td>${escapeHtml(e.situacion || '')}</td><td>${escapeHtml(e.maquina)}</td><td>${e.cantidad}</td><td>${formatFechaHora(e.fechaHora)}</td>`;
       tbodyEntradas.appendChild(tr);
     });
 
     tbodyCambios.innerHTML = '';
     cambios.forEach(c => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td>${escapeHtml(c.maquina)}</td><td>${escapeHtml(c.persona)}</td><td>${formatFechaHora(c.fechaHora)}</td>`;
+      tr.innerHTML = `<td>${escapeHtml(c.situacion || '')}</td><td>${escapeHtml(c.maquina)}</td><td>${escapeHtml(c.persona)}</td><td>${formatFechaHora(c.fechaHora)}</td>`;
       tbodyCambios.appendChild(tr);
     });
   }
@@ -494,16 +640,16 @@
   document.getElementById('exportEntradas').addEventListener('click', () => {
     const { entradas } = datosCache;
     if (entradas.length === 0) return alert('No hay entradas para exportar.');
-    let texto = 'Máquina\tCantidad\tFecha y Hora\n';
-    texto += entradas.map(e => `${e.maquina}\t${e.cantidad}\t${formatFechaHora(e.fechaHora)}`).join('\n');
+    let texto = 'Situación\tMáquina\tCantidad\tFecha y Hora\n';
+    texto += entradas.map(e => `${e.situacion || ''}\t${e.maquina}\t${e.cantidad}\t${formatFechaHora(e.fechaHora)}`).join('\n');
     copiarTexto(texto);
   });
 
   document.getElementById('exportCambios').addEventListener('click', () => {
     const { cambios } = datosCache;
     if (cambios.length === 0) return alert('No hay cambios para exportar.');
-    let texto = 'Máquina\tPersona\tFecha y Hora\n';
-    texto += cambios.map(c => `${c.maquina}\t${c.persona}\t${formatFechaHora(c.fechaHora)}`).join('\n');
+    let texto = 'Situación\tMáquina\tPersona\tFecha y Hora\n';
+    texto += cambios.map(c => `${c.situacion || ''}\t${c.maquina}\t${c.persona}\t${formatFechaHora(c.fechaHora)}`).join('\n');
     copiarTexto(texto);
   });
 
@@ -513,7 +659,6 @@
       .catch(() => alert('Error al copiar el listado.'));
   }
 
-  // Inicializar fechas datetime-local con hora local actual
   function getNowLocalInput() {
     const now = new Date();
     const offsetMs = now.getTimezoneOffset() * 60000;
@@ -528,8 +673,11 @@
     document.getElementById('fechaCambio').value = getNowLocalInput();
   }
 
-  // Al cargar la página
   window.addEventListener('DOMContentLoaded', () => {
+    poblarSelectsUbicacion();
+    sincronizarColorUI("Alta");
+    sincronizarColorUI("Entrada");
+    sincronizarColorUI("Cambio");
     setFechaActualEntrada();
     setFechaActualCambio();
     iniciarEscuchaFirestore();
