@@ -6,7 +6,7 @@
 <title>Control de Toners - Pabellón Niño Jesús</title>
 <style>
   body {
-    font-family: Arial, sans-serif; max-width: 900px; margin: 20px auto; padding: 10px;
+    font-family: Arial, sans-serif; max-width: 950px; margin: 20px auto; padding: 10px;
     background: #f5f7fa;
     color: #333;
   }
@@ -19,16 +19,16 @@
     flex-wrap: wrap;
     justify-content: center;
     margin-bottom: 20px;
-    gap: 15px;
+    gap: 12px;
   }
   nav button {
     background-color: #007BFF;
     border: none;
-    padding: 10px 18px;
+    padding: 10px 16px;
     cursor: pointer;
     color: white;
     border-radius: 4px;
-    font-size: 16px;
+    font-size: 15px;
     transition: background-color 0.3s;
   }
   nav button:hover, nav button.active {
@@ -89,6 +89,7 @@
     padding: 8px;
     font-size: 14px;
     text-align: left;
+    vertical-align: middle;
   }
   th {
     background: #007BFF;
@@ -107,6 +108,53 @@
   .export-btn:hover {
     background-color: #117a8b;
   }
+  .btn-editar {
+    background-color: #ffc107;
+    color: #222;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-editar:hover {
+    background-color: #e0a800;
+  }
+  .btn-guardar {
+    background-color: #28a745;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-guardar:hover {
+    background-color: #1e7e34;
+  }
+  .btn-cancelar {
+    background-color: #6c757d;
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .btn-cancelar:hover {
+    background-color: #545b62;
+  }
+  .acciones-td {
+    white-space: nowrap;
+  }
+  .inline-input, .inline-select {
+    width: auto;
+    min-width: 120px;
+    margin-top: 0;
+    padding: 5px;
+    font-size: 13px;
+  }
   .oculto {
     display: none;
   }
@@ -120,6 +168,7 @@
   <button id="tabAlta" class="active" aria-controls="altaMaquina">Alta Máquina</button>
   <button id="tabEntrada" aria-controls="entradaToner">Entrada Tóner</button>
   <button id="tabCambio" aria-controls="cambioToner">Cambio Tóner</button>
+  <button id="tabMaquinas" aria-controls="listadoMaquinas">Listado de Máquinas</button>
   <button id="tabListados" aria-controls="listados">Listados</button>
 </nav>
 
@@ -228,6 +277,23 @@
   </form>
 </section>
 
+<!-- Listado de Máquinas -->
+<section id="listadoMaquinas" role="tabpanel" aria-labelledby="tabMaquinas">
+  <h2>Listado de Máquinas</h2>
+  <table id="tablaMaquinas">
+    <thead>
+      <tr>
+        <th>Referencia</th>
+        <th>Ubicación</th>
+        <th>Color</th>
+        <th>Stock</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</section>
+
 <!-- Listados -->
 <section id="listados" role="tabpanel" aria-labelledby="tabListados">
   <h2>Listados de Entradas y Cambios de Tóner</h2>
@@ -267,6 +333,9 @@
     getFirestore,
     collection,
     addDoc,
+    doc,
+    updateDoc,
+    writeBatch,
     onSnapshot,
     query,
     orderBy
@@ -314,12 +383,13 @@
   }
 
   let datosCache = {
-    maquinas: [], // { nombre, situacion, ubicacion, color }
-    entradas: [],
-    cambios: []
+    maquinas: [], // { id, nombre, situacion, ubicacion, color }
+    entradas: [], // { id, situacion, maquina, cantidad, fechaHora }
+    cambios: []   // { id, situacion, maquina, fechaHora, persona }
   };
 
-  // Rellenar desplegables de ubicación
+  let idEnEdicion = null;
+
   function poblarSelectsUbicacion() {
     const todas = [...UBICACIONES_SIMPLES, ...UBICACIONES_COLOR];
     ["situacionAlta", "situacionEntrada", "situacionCambio"].forEach(id => {
@@ -334,7 +404,6 @@
     });
   }
 
-  // Mostrar/ocultar desplegable de color según situación
   function sincronizarColorUI(prefix) {
     const selUbicacion = document.getElementById(`situacion${prefix}`);
     const grupoColor = document.getElementById(`grupoColor${prefix}`);
@@ -350,7 +419,6 @@
     }
   }
 
-  // Manejo del dashboard con pestañas
   const tabs = document.querySelectorAll('nav button');
   const sections = document.querySelectorAll('section');
   tabs.forEach(tab => {
@@ -361,49 +429,53 @@
       document.getElementById(tab.getAttribute('aria-controls')).classList.add('active');
       if (tab.id === 'tabListados') {
         pintarListados();
+      } else if (tab.id === 'tabMaquinas') {
+        pintarListadoMaquinas();
       }
     });
   });
 
-  // Escuchar cambios en tiempo real desde Firestore
   function iniciarEscuchaFirestore() {
     const qMaquinas = query(collection(db, "maquinas"), orderBy("nombre", "asc"));
     onSnapshot(qMaquinas, (snapshot) => {
-      datosCache.maquinas = snapshot.docs.map(doc => {
-        const d = doc.data();
+      datosCache.maquinas = snapshot.docs.map(d => {
+        const data = d.data();
         return {
-          nombre: d.nombre || "",
-          situacion: d.situacion || d.ubicacion || "",
-          ubicacion: d.ubicacion || "",
-          color: d.color || ""
+          id: d.id,
+          nombre: data.nombre || "",
+          situacion: data.situacion || data.ubicacion || "",
+          ubicacion: data.ubicacion || "",
+          color: data.color || ""
         };
       });
       filtrarMaquinasPorSituacion("Entrada");
       filtrarMaquinasPorSituacion("Cambio");
+      pintarListadoMaquinas();
     }, (err) => {
       console.error("Error leyendo máquinas:", err);
     });
 
     const qEntradas = query(collection(db, "entradas"), orderBy("fechaHora", "desc"));
     onSnapshot(qEntradas, (snapshot) => {
-      datosCache.entradas = snapshot.docs.map(doc => doc.data());
+      datosCache.entradas = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       mostrarStockCambio();
       pintarListados();
+      pintarListadoMaquinas();
     }, (err) => {
       console.error("Error leyendo entradas:", err);
     });
 
     const qCambios = query(collection(db, "cambios"), orderBy("fechaHora", "desc"));
     onSnapshot(qCambios, (snapshot) => {
-      datosCache.cambios = snapshot.docs.map(doc => doc.data());
+      datosCache.cambios = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       mostrarStockCambio();
       pintarListados();
+      pintarListadoMaquinas();
     }, (err) => {
       console.error("Error leyendo cambios:", err);
     });
   }
 
-  // Filtrar máquinas según situación (y color si aplica)
   function filtrarMaquinasPorSituacion(prefix) {
     const ub = document.getElementById(`situacion${prefix}`).value;
     const col = document.getElementById(`color${prefix}`).value;
@@ -443,7 +515,6 @@
     });
   });
 
-  // Añadir máquina
   const formAltaMaquina = document.getElementById('formAltaMaquina');
   formAltaMaquina.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -483,7 +554,6 @@
     }
   });
 
-  // Obtener stock actual por máquina y situación
   function obtenerStock(ref, situacion) {
     const { entradas, cambios } = datosCache;
     const totalEntradas = entradas
@@ -495,7 +565,6 @@
     return totalEntradas - totalCambios;
   }
 
-  // Entrada de tóner
   const formEntradaToner = document.getElementById('formEntradaToner');
   formEntradaToner.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -535,7 +604,6 @@
     }
   });
 
-  // Cambio de tóner
   const formCambioToner = document.getElementById('formCambioToner');
   const stockInfoCambio = document.getElementById('stockInfoCambio');
 
@@ -598,7 +666,162 @@
   }
   document.getElementById('selectMaquinaCambio').addEventListener('change', mostrarStockCambio);
 
-  // Mostrar listados
+  // Listado de máquinas con edición completa
+  function pintarListadoMaquinas() {
+    const tbody = document.querySelector('#tablaMaquinas tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const todasUbicaciones = [...UBICACIONES_SIMPLES, ...UBICACIONES_COLOR];
+
+    datosCache.maquinas.forEach(m => {
+      const tr = document.createElement('tr');
+      const stock = obtenerStock(m.nombre, m.situacion);
+
+      if (idEnEdicion === m.id) {
+        const opcionesUb = todasUbicaciones
+          .map(u => `<option value="${escapeHtml(u)}" ${u === m.ubicacion ? 'selected' : ''}>${escapeHtml(u)}</option>`)
+          .join('');
+
+        const opcionesCol = COLORES
+          .map(c => `<option value="${escapeHtml(c)}" ${c === m.color ? 'selected' : ''}>${escapeHtml(c)}</option>`)
+          .join('');
+
+        const mostrarCol = esUbicacionColor(m.ubicacion);
+
+        tr.innerHTML = `
+          <td><input type="text" class="inline-input" id="editRef_${m.id}" value="${escapeHtml(m.nombre)}" maxlength="50" /></td>
+          <td>
+            <select class="inline-select" id="editUb_${m.id}">
+              ${opcionesUb}
+            </select>
+          </td>
+          <td>
+            <select class="inline-select ${mostrarCol ? '' : 'oculto'}" id="editCol_${m.id}">
+              <option value="">-- Color --</option>
+              ${opcionesCol}
+            </select>
+            <span id="sinCol_${m.id}" class="${mostrarCol ? 'oculto' : ''}">—</span>
+          </td>
+          <td>${stock}</td>
+          <td class="acciones-td">
+            <button type="button" class="btn-guardar" data-guardar="${m.id}">Guardar</button>
+            <button type="button" class="btn-cancelar" data-cancelar="${m.id}">Cancelar</button>
+          </td>
+        `;
+      } else {
+        tr.innerHTML = `
+          <td>${escapeHtml(m.nombre)}</td>
+          <td>${escapeHtml(m.ubicacion || m.situacion)}</td>
+          <td>${escapeHtml(m.color || '—')}</td>
+          <td>${stock}</td>
+          <td class="acciones-td">
+            <button type="button" class="btn-editar" data-editar="${m.id}">Editar</button>
+          </td>
+        `;
+      }
+
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('[data-editar]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        idEnEdicion = btn.getAttribute('data-editar');
+        pintarListadoMaquinas();
+      });
+    });
+
+    tbody.querySelectorAll('[data-cancelar]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        idEnEdicion = null;
+        pintarListadoMaquinas();
+      });
+    });
+
+    if (idEnEdicion) {
+      const selUbEdit = document.getElementById(`editUb_${idEnEdicion}`);
+      const selColEdit = document.getElementById(`editCol_${idEnEdicion}`);
+      const spanSinCol = document.getElementById(`sinCol_${idEnEdicion}`);
+
+      if (selUbEdit && selColEdit && spanSinCol) {
+        selUbEdit.addEventListener('change', () => {
+          if (esUbicacionColor(selUbEdit.value)) {
+            selColEdit.classList.remove('oculto');
+            spanSinCol.classList.add('oculto');
+          } else {
+            selColEdit.classList.add('oculto');
+            selColEdit.value = '';
+            spanSinCol.classList.remove('oculto');
+          }
+        });
+      }
+    }
+
+    tbody.querySelectorAll('[data-guardar]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-guardar');
+        const original = datosCache.maquinas.find(x => x.id === id);
+        if (!original) return;
+
+        const nuevaRef = document.getElementById(`editRef_${id}`).value.trim();
+        const nuevaUb = document.getElementById(`editUb_${id}`).value;
+        const nuevoCol = document.getElementById(`editCol_${id}`).value;
+
+        if (!nuevaRef) return alert('La referencia no puede estar vacía.');
+        if (!nuevaUb) return alert('Selecciona una ubicación.');
+        if (esUbicacionColor(nuevaUb) && !nuevoCol) return alert('Selecciona un color.');
+
+        const nuevaSituacion = construirSituacionCompleta(nuevaUb, nuevoCol);
+
+        const duplicada = datosCache.maquinas.some(
+          m => m.id !== id && m.nombre.toLowerCase() === nuevaRef.toLowerCase() && m.situacion === nuevaSituacion
+        );
+        if (duplicada) return alert('Ya existe otra máquina con esa referencia y situación.');
+
+        btn.disabled = true;
+        try {
+          await updateDoc(doc(db, "maquinas", id), {
+            nombre: nuevaRef,
+            ubicacion: nuevaUb,
+            color: esUbicacionColor(nuevaUb) ? nuevoCol : "",
+            situacion: nuevaSituacion
+          });
+
+          // Actualizar registros históricos asociados si cambiaron referencia o situación
+          if (original.nombre !== nuevaRef || original.situacion !== nuevaSituacion) {
+            const batch = writeBatch(db);
+            datosCache.entradas
+              .filter(e => e.maquina === original.nombre && (e.situacion || "") === original.situacion)
+              .forEach(e => {
+                batch.update(doc(db, "entradas", e.id), {
+                  maquina: nuevaRef,
+                  situacion: nuevaSituacion
+                });
+              });
+
+            datosCache.cambios
+              .filter(c => c.maquina === original.nombre && (c.situacion || "") === original.situacion)
+              .forEach(c => {
+                batch.update(doc(db, "cambios", c.id), {
+                  maquina: nuevaRef,
+                  situacion: nuevaSituacion
+                });
+              });
+
+            await batch.commit();
+          }
+
+          idEnEdicion = null;
+          alert('Información de la máquina actualizada.');
+        } catch (err) {
+          console.error(err);
+          alert('No se pudieron guardar los cambios en Firestore.');
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
   function pintarListados() {
     const { entradas, cambios } = datosCache;
     const tbodyEntradas = document.querySelector('#tablaEntradas tbody');
@@ -627,7 +850,6 @@
       .replace(/"/g, "&quot;");
   }
 
-  // Formato legible DD/MM/AAAA HH:MM
   function formatFechaHora(fechaHora) {
     if (!fechaHora) return '';
     const d = new Date(fechaHora);
@@ -636,7 +858,6 @@
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  // Exportar listados como texto para copiar/guardar
   document.getElementById('exportEntradas').addEventListener('click', () => {
     const { entradas } = datosCache;
     if (entradas.length === 0) return alert('No hay entradas para exportar.');
