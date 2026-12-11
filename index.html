@@ -109,17 +109,47 @@
     color: white;
     font-weight: 600;
   }
+  .acciones-listado {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
   .export-btn {
-    margin-top: 12px;
     background-color: #17a2b8;
     border: none;
-    padding: 8px 16px;
+    padding: 9px 16px;
     color: white;
     border-radius: 4px;
     cursor: pointer;
+    font-size: 14px;
   }
   .export-btn:hover {
     background-color: #117a8b;
+  }
+  .print-btn {
+    background-color: #343a40;
+    border: none;
+    padding: 9px 16px;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .print-btn:hover {
+    background-color: #23272b;
+  }
+  .pdf-btn {
+    background-color: #dc3545;
+    border: none;
+    padding: 9px 16px;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .pdf-btn:hover {
+    background-color: #b02a37;
   }
   .btn-editar {
     background-color: #ffc107;
@@ -236,8 +266,50 @@
     margin: 0;
     cursor: pointer;
   }
+  .resumen-impresion {
+    display: none;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #444;
+  }
   .oculto {
     display: none;
+  }
+
+  @media print {
+    body {
+      background: white;
+      color: black;
+      margin: 0;
+      padding: 10px;
+      max-width: 100%;
+    }
+    nav,
+    section:not(#listados),
+    .filtros-listado,
+    .acciones-listado {
+      display: none !important;
+    }
+    section#listados {
+      display: block !important;
+      box-shadow: none;
+      border: none;
+      padding: 0;
+    }
+    .resumen-impresion {
+      display: block;
+    }
+    th {
+      background: #eee !important;
+      color: #000 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    th, td {
+      border: 1px solid #555;
+      padding: 6px;
+      font-size: 12px;
+    }
   }
 </style>
 </head>
@@ -381,6 +453,7 @@
 <!-- Listados -->
 <section id="listados" role="tabpanel" aria-labelledby="tabListados">
   <h2>Listado de Movimientos de Tóner</h2>
+  <div class="resumen-impresion" id="resumenImpresion"></div>
 
   <div class="filtros-listado">
     <div class="fila-controles">
@@ -426,7 +499,11 @@
     <tbody></tbody>
   </table>
 
-  <button class="export-btn" id="exportMovimientos">Exportar Listado</button>
+  <div class="acciones-listado">
+    <button type="button" class="print-btn" id="btnImprimirListado">Imprimir Listado</button>
+    <button type="button" class="pdf-btn" id="btnPdfListado">Guardar como PDF</button>
+    <button type="button" class="export-btn" id="exportMovimientos">Copiar Listado</button>
+  </div>
 </section>
 
 <script type="module">
@@ -491,13 +568,13 @@
   }
 
   let datosCache = {
-    maquinas: [], // { id, nombre, situacion, ubicacion, color }
-    entradas: [], // { id, situacion, maquina, cantidad, fechaHora }
-    cambios: []   // { id, situacion, maquina, fechaHora, persona }
+    maquinas: [],
+    entradas: [],
+    cambios: []
   };
 
   let idEnEdicion = null;
-  let clavesMaquinasSeleccionadas = new Set(); // "nombre|||situacion"
+  let clavesMaquinasSeleccionadas = new Set();
 
   function claveMaquina(nombre, situacion) {
     return `${nombre || ""}|||${situacion || ""}`;
@@ -978,7 +1055,6 @@
     });
   }
 
-  // Obtener catálogo único de máquinas (dadas de alta + históricas si existieran)
   function obtenerCatalogoMaquinasListado() {
     const mapa = new Map();
     datosCache.maquinas.forEach(m => {
@@ -1050,7 +1126,6 @@
         } else {
           clavesMaquinasSeleccionadas.delete(m.clave);
         }
-        // Si se marcan checks, sincronizar select rápido a "General" para no confundir
         if (clavesMaquinasSeleccionadas.size > 0) {
           selRapido.value = '__TODAS__';
         }
@@ -1093,7 +1168,6 @@
     pintarListados();
   });
 
-  // Empareja cronológicamente cada unidad de tóner entrada con su cambio correspondiente si existe
   function construirFilasMovimientos() {
     const tipo = document.getElementById('filtroTipoMovimiento').value;
     const hayFiltroMaquinas = clavesMaquinasSeleccionadas.size > 0;
@@ -1103,7 +1177,6 @@
       return clavesMaquinasSeleccionadas.has(claveMaquina(nombre, situacion));
     };
 
-    // Agrupar entradas y cambios por máquina+situación
     const grupos = new Map();
 
     const asegurarGrupo = (nombre, situacion) => {
@@ -1142,7 +1215,6 @@
     grupos.forEach(g => {
       if (!pasaFiltroMaquina(g.maquina, g.situacion)) return;
 
-      // Ordenar cronológicamente ascendente para emparejar entrada -> cambio
       const entsAsc = [...g.entradas].sort((a, b) => String(a.fechaHora).localeCompare(String(b.fechaHora)));
       const camsAsc = [...g.cambios].sort((a, b) => String(a.fechaHora).localeCompare(String(b.fechaHora)));
 
@@ -1167,7 +1239,6 @@
       }
     });
 
-    // Ordenar de más reciente a más antiguo según fecha de cambio o entrada
     filas.sort((a, b) => {
       const refA = a.fechaCambioRaw || a.fechaEntradaRaw || "";
       const refB = b.fechaCambioRaw || b.fechaEntradaRaw || "";
@@ -1177,10 +1248,28 @@
     return filas;
   }
 
+  function actualizarResumenImpresion() {
+    const res = document.getElementById('resumenImpresion');
+    if (!res) return;
+    const tipoTexto = document.getElementById('filtroTipoMovimiento').selectedOptions[0]?.textContent || '';
+    const catalogo = obtenerCatalogoMaquinasListado();
+    let maqTexto = 'Todas las máquinas';
+    if (clavesMaquinasSeleccionadas.size > 0) {
+      const nombres = Array.from(clavesMaquinasSeleccionadas).map(k => {
+        const found = catalogo.find(m => m.clave === k);
+        return found ? `${found.nombre} (${found.situacion})` : k;
+      });
+      maqTexto = nombres.join(', ');
+    }
+    const ahora = formatFechaHora(getNowLocalInput());
+    res.textContent = `Tipo: ${tipoTexto} | Máquinas: ${maqTexto} | Emitido: ${ahora}`;
+  }
+
   function pintarListados() {
     const tbody = document.querySelector('#tablaMovimientos tbody');
     if (!tbody) return;
     const filas = construirFilasMovimientos();
+    actualizarResumenImpresion();
     tbody.innerHTML = '';
 
     if (filas.length === 0) {
@@ -1202,6 +1291,15 @@
       tbody.appendChild(tr);
     });
   }
+
+  // Imprimir o guardar como PDF mediante el diálogo del navegador
+  function lanzarImpresionOPdf() {
+    actualizarResumenImpresion();
+    window.print();
+  }
+
+  document.getElementById('btnImprimirListado').addEventListener('click', lanzarImpresionOPdf);
+  document.getElementById('btnPdfListado').addEventListener('click', lanzarImpresionOPdf);
 
   function escapeHtml(str) {
     return String(str ?? '')
